@@ -5,7 +5,7 @@ export const profile = {
   // The line above the fold. It has one job: make a recruiter who has never
   // heard of you understand what you do before they scroll.
   pitch:
-    "I build the plumbing between LLMs and the systems a business already runs on — CRMs, support desks, internal tools. The unglamorous layer where AI either becomes useful or quietly fails.",
+    "I build AI agents that work on real systems and real data — CRMs, support desks, public records — and the guardrails, evals and tracing that keep them honest once real people start using them.",
 
   // Eligibility is the first objection an international recruiter has about a
   // candidate based in Brazil. It is answered here, above the fold, not in a

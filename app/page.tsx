@@ -56,10 +56,10 @@ export default function Home() {
         <aside
           className="rise architecture-card overflow-hidden rounded-xl border border-border bg-surface shadow-[0_28px_90px_rgba(0,0,0,0.42)]"
           style={{ animationDelay: "160ms" }}
-          aria-label="AI automation architecture"
+          aria-label="AI agent architecture"
         >
           <div className="flex items-center justify-between border-b border-border bg-surface-2/80 px-5 py-3.5">
-            <span className="font-mono text-xs text-muted">automation.system</span>
+            <span className="font-mono text-xs text-muted">agent.system</span>
             <span className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-ok">
               <span className="status-dot scale-75" aria-hidden /> live systems
             </span>
@@ -70,7 +70,7 @@ export default function Home() {
               <div className="mt-4 space-y-3">
                 <SystemNode label="CRM" detail="HubSpot · Salesforce" />
                 <SystemNode label="Inbox" detail="Gmail · Zendesk" />
-                <SystemNode label="Calendar" detail="Google · Calendly" />
+                <SystemNode label="Data" detail="SQL · open data" />
               </div>
             </div>
             <div className="architecture-bridge" aria-hidden>
@@ -84,7 +84,7 @@ export default function Home() {
               <div className="mt-4 space-y-3">
                 <SystemNode label="Qualify" detail="route · enrich" accent />
                 <SystemNode label="Resolve" detail="reply · escalate" accent />
-                <SystemNode label="Report" detail="signal · prove ROI" accent />
+                <SystemNode label="Measure" detail="evals · traces" accent />
               </div>
             </div>
           </div>
