@@ -16,7 +16,8 @@ export const profile = {
       "Full right to work across the European Union. Based in Brazil (UTC−3), with a working-hours overlap of 4–5h with the EU and near-full overlap with US Eastern.",
   },
 
-  availability: "Open to remote roles — worldwide or EU",
+  availability: "Open to remote roles from Brazil, or on-site in Florianópolis",
+  availabilityShort: "Remote · Floripa on-site",
 
   // Fatos curtos para o painel do herói. A prosa completa segue em
   // `eligibility.detail`; estes são os mesmos fatos em formato de tabela.
@@ -60,9 +61,10 @@ export const profile = {
   ],
 
   // Short, factual, no adjectives. The case studies do the persuading.
-  now: {
+  latest: {
     company: "Darwin AI",
-    what: "Integrating AI agents with customer CRMs, building n8n/Zapier/Albato automations, and tuning agent prompts against real conversation failures.",
+    period: "Dec 2025 – Nov 2026",
+    what: "Integrated AI agents with customer CRMs, built n8n/Zapier/Albato automations, and tuned agent prompts against real conversation failures.",
   },
 
   before:

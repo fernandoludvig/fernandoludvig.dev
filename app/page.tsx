@@ -90,7 +90,7 @@ export default function Home() {
           </div>
           <div className="grid grid-cols-2 border-t border-border bg-surface-2/45">
             <PanelFact label="based" value={profile.base} />
-            <PanelFact label="availability" value="Remote · EU" />
+            <PanelFact label="availability" value={profile.availabilityShort} />
           </div>
         </aside>
       </section>
@@ -153,8 +153,8 @@ export default function Home() {
         <h2 className="label">Background</h2>
         <div className="mt-8 grid gap-8 leading-relaxed text-muted sm:grid-cols-2">
           <p className="max-w-md">
-            <span className="block font-medium text-foreground">Now — {profile.now.company}</span>
-            <span className="mt-2 block">{profile.now.what}</span>
+            <span className="block font-medium text-foreground">Most recently — {profile.latest.company} · {profile.latest.period}</span>
+            <span className="mt-2 block">{profile.latest.what}</span>
           </p>
           <p className="max-w-md">
             <span className="block font-medium text-foreground">Before</span>
