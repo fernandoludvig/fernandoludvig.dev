@@ -33,26 +33,27 @@ export const profile = {
   stack: [
     {
       group: "AI / LLM",
-      items: [
-        "OpenAI",
-        "Anthropic Claude",
-        "LangChain",
-        "RAG (pgvector / Supabase)",
-        "Prompt engineering",
-        "Evals",
-      ],
+      items: ["Anthropic Claude", "OpenAI", "LangGraph", "LangChain", "MCP", "RAG (pgvector / Supabase)", "Text-to-SQL agents"],
+    },
+    {
+      group: "Evals & observability",
+      items: ["Execution-accuracy evals", "LLM-as-judge", "CI eval gates", "Langfuse"],
     },
     {
       group: "Automation",
-      items: ["n8n", "Zapier", "Albato", "REST APIs", "Webhooks", "Google Apps Script"],
+      items: ["n8n", "Zapier", "Albato", "Make", "REST APIs", "Webhooks", "Google Apps Script"],
     },
     {
-      group: "Backend",
-      items: ["Python", "FastAPI", "PostgreSQL", "Supabase", "MySQL", "SQL"],
+      group: "Backend & data",
+      items: ["Python", "FastAPI", "DuckDB", "sqlglot", "PostgreSQL", "Supabase", "SQL"],
     },
     {
       group: "Frontend",
       items: ["TypeScript", "React", "Next.js", "Tailwind"],
+    },
+    {
+      group: "Infra",
+      items: ["Vercel", "Render", "Docker", "GitHub Actions"],
     },
     {
       group: "Business systems",
@@ -60,7 +61,6 @@ export const profile = {
     },
   ],
 
-  // Short, factual, no adjectives. The case studies do the persuading.
   latest: {
     company: "Darwin AI",
     period: "Dec 2025 – Nov 2026",
