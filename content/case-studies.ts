@@ -284,10 +284,10 @@ export const caseStudies: CaseStudy[] = [
       {
         value: "39/40",
         label: "Execution accuracy on the golden set, Claude Haiku 5.5",
-        source: "40 questions, 34 with reference SQL run against 2.4 million real rows and 6 that must be refused. The one failure is the agent flagging its own wrong filter, so the page hid the number",
+        source: "40 questions, 34 with reference SQL run against 3.1 million real rows and 6 that must be refused. The one miss is always an amendment filter the agent flags as wrong itself, and which question it hits varies between runs",
       },
       {
-        value: "US$ 0.00034",
+        value: "US$ 0.00035",
         label: "Cost per question",
         source: "US$ 0.014 for the 40-question run (evals/report.md). The daily cap is US$ 0.90",
       },
