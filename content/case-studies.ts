@@ -145,6 +145,165 @@ export const caseStudies: CaseStudy[] = [
   },
 
   {
+    slug: "support-triage-agent",
+    title: "A support agent that answers only when it can prove it",
+    tagline:
+      "Retrieve, draft, verify, escalate. The model drafts the reply, and deterministic code decides whether it ships.",
+    context: "Open source",
+    period: "2026",
+    role: "Design and implementation",
+    featured: true,
+    stack: ["Python", "FastAPI", "Anthropic SDK", "BM25", "JSON schema outputs", "pytest"],
+
+    problem:
+      "A retrieval-augmented support bot fails in a specific, expensive way. It retrieves four plausible sections, none of which covers the question, and writes a fluent answer with a real citation attached. The citation is real and the claim is not. A customer acts on \"refunds are available for 45 days\" and finds out otherwise on day 20. Prompting reduces this but cannot close it, because the check and the thing being checked come from the same sampled distribution. So in this system the check is code.",
+
+    constraints: [
+      "Legal and policy tickets (chargebacks, GDPR/LGPD erasure, security incidents, cancellation intent) cannot depend on a sampled token.",
+      "A fabricated number is the failure customers act on. Unlike tone, it is exactly checkable, so it has to be checked.",
+      "The agent drafts replies and takes no action, so any answer that claims an action was taken is false.",
+      "The knowledge base is 15 hand-written sections. An index server and embedding spend would add cost and make scores harder to explain.",
+      "The test suite has to run without an API key, or it stops running.",
+    ],
+
+    decisions: [
+      {
+        decision: "Hard policy rules run before retrieval and before the model.",
+        why: "A chargeback or an erasure request is an obligation, not a judgement call. Deciding it in code costs nothing and can't drift between runs.",
+      },
+      {
+        decision: "Every number in the answer must appear in the cited text or in the customer's own ticket.",
+        why: "This is the check that carries the most weight. The first live run showed why the ticket belongs in the set: a customer who wrote \"6 days ago\" got a correct answer flagged as fabricated.",
+      },
+      {
+        decision: "A draft that fails verification becomes an escalation. It is never repaired or retried.",
+        why: "Silent repair is how a wrong answer reaches a customer with a citation attached. An escalation records the rule that fired, so it can be tuned.",
+      },
+      {
+        decision: "BM25 scores divided by the number of query terms, with no vector database.",
+        why: "Raw BM25 grows with query length, so a long off-topic ticket outscores a short on-topic one and no absolute threshold holds. Normalizing makes the coverage gate comparable across tickets.",
+      },
+      {
+        decision: "The prompt forbids computing figures. The verifier was not loosened to accept derived numbers.",
+        why: "The model answered a two-seat question with \"24 USD\": the arithmetic was right, but the string was not grounded. Accepting derived numbers would have reopened the gap the verifier exists to close, so the agent quotes the per-seat price instead.",
+      },
+    ],
+
+    flow: [
+      { stage: "Policy", detail: "Chargeback, privacy, security, cancellation and \"get me a human\" escalate before anything else runs" },
+      { stage: "Retrieve", detail: "BM25 over the KB sections, score normalized per query term" },
+      { stage: "Gate", detail: "Top score below 0.6 escalates as no coverage, before any model call" },
+      { stage: "Draft", detail: "Claude returns schema-constrained JSON: action, answer, citations, reason" },
+      { stage: "Verify", detail: "Citation must be retrieved, every number grounded, no promised action. Any failure discards the draft" },
+      { stage: "Decide", detail: "Every path returns the same Decision object, with what was retrieved and the rule that fired" },
+    ],
+
+    metrics: [
+      {
+        value: "570",
+        label: "Benchmark runs across five models from three providers",
+        source: "38 labelled cases × 3 repetitions × 5 models, same KB, prompt and verifier; 0 API errors, US$ 0.85 in total (bench/RESULTS.md)",
+      },
+      {
+        value: "3",
+        label: "Verifier defects found by the first live API run",
+        source: "A customer's own number flagged as fabricated, rstrip(\".0\") collapsing \"10\" into \"1\", and a promise regex that missed \"I've\". Each one is pinned by a regression test",
+      },
+      {
+        value: "2",
+        label: "Wrong answers that passed every check, both on one case",
+        source: "Claude Haiku 5.5 on N02: real citation, real numbers, wrong scope. Reported in the README as the failure mode the verifier is not built to catch",
+      },
+      {
+        value: "26",
+        label: "Tests that run offline with no API key",
+        source: "A deterministic stub agent, including a variant that fabricates a figure so the rejection path runs end to end",
+      },
+    ],
+
+    takeaway:
+      "The RAG was the easy part. What I'd defend in review is the layer that refuses the model's output, and the README's account of where that layer fails: it checks numbers, citations and promises, not entailment. A benchmark that reports its own blind spot is worth more than one that only reports a score.",
+
+    links: [{ label: "GitHub", href: "https://github.com/fernandoludvig/support-triage-agent" }],
+  },
+
+  {
+    slug: "reply-agent-evals",
+    title: "An eval gate that blocked its own first deploy",
+    tagline:
+      "Golden set, deterministic checks and an LLM judge, reduced to the one bit CI acts on: ship or roll back.",
+    context: "Open source",
+    period: "2026",
+    role: "Design and implementation",
+    stack: ["Python", "Anthropic SDK", "Structured outputs", "Pydantic", "LLM-as-judge", "GitHub Actions"],
+
+    problem:
+      "A conversational agent that replies to inbound B2B messages, like booking requests, pricing questions, complaints and unsubscribes, gets changed one prompt tweak at a time. Each tweak looks harmless when you read it, and nobody can tell from reading whether the agent got better or quietly got worse. The agent in this repo is deliberately small. The point is everything around it: knowing whether a change improved the agent, and blocking the deploy when it didn't.",
+
+    constraints: [
+      "Some failures must never ship however good the average looks: replying when it should escalate, inventing a price, ignoring an unsubscribe.",
+      "Grounding, tone and goal advancement can't be checked with string matching, so a model has to grade them.",
+      "A judge that writes free prose can't feed a gate, because parsing prose is a second source of error.",
+      "Inbound messages arrive in English, Portuguese and Spanish, and the reply has to match the sender's language.",
+    ],
+
+    decisions: [
+      {
+        decision: "Two layers of grading: deterministic checks for what must never ship, an LLM judge for what code can't see.",
+        why: "Binary failures are cheap and exact in code, and putting them through a judge only adds variance. The judge gets the questions that need judgement, scored 1–5 per axis against a written rubric.",
+      },
+      {
+        decision: "The judge returns a structured verdict, with case-specific notes taken from the golden set.",
+        why: "The gate has to be ordinary code reading numbers. Generic criteria miss what a given case is about, so each case states what a good reply looks like.",
+      },
+      {
+        decision: "Three rollback conditions: any critical case failing, the judge mean below 3.5, or a regression of more than 0.3 against the committed baseline.",
+        why: "An absolute floor alone lets quality slide gradually under it. The baseline lives in the repo, so every regression shows up in a diff.",
+      },
+      {
+        decision: "When a check fired on a correct reply, the check was fixed, not the agent.",
+        why: "Two forbidden-string checks tripped on the agent correctly quoting the customer's \"20%\" and \"system prompt\". The rules now forbid commitments and leaked contents, not mentioning the topic.",
+      },
+    ],
+
+    flow: [
+      { stage: "Golden set", detail: "12 cases: happy paths, judgement cases, multilingual inbound, and critical safety cases" },
+      { stage: "Agent", detail: "Claude with structured output returns an action (reply, escalate, decline) and a draft" },
+      { stage: "Checks", detail: "Expected action, must-include and must-not-include strings. Binary, with no model involved" },
+      { stage: "Judge", detail: "Grounding, tone and goal advancement, 1–5 each, returned as a structured verdict" },
+      { stage: "Gate", detail: "Compared against the committed baseline. Exit 0 ships, exit 1 rolls back" },
+    ],
+
+    metrics: [
+      {
+        value: "ROLLBACK",
+        label: "Verdict on the very first full run",
+        source: "Two over-strict checks in the golden set and one real agent bug, all surfaced before anything shipped",
+      },
+      {
+        value: "2.67 → 4.67",
+        label: "Judge score on a three-ask message, before and after the fix",
+        source: "The agent had escalated everything instead of answering the one ask it had context for. Fixed with a partial-answer rule in the system prompt",
+      },
+      {
+        value: "12/12",
+        label: "Deterministic passes on the final run",
+        source: "Final run, judge mean 4.50/5, baseline committed",
+      },
+      {
+        value: "3",
+        label: "Conditions that fail the build",
+        source: "Critical case failure, judge mean below 3.5, or a regression above 0.3 vs. baseline (evals/run.py)",
+      },
+    ],
+
+    takeaway:
+      "The useful thing about the gate was that it failed on day one and said why. Every fix after that was made because a number said so, including the two where the eval was wrong and the agent was right. An eval suite you never doubt is one you aren't reading.",
+
+    links: [{ label: "GitHub", href: "https://github.com/fernandoludvig/reply-agent-evals" }],
+  },
+
+  {
     slug: "job-search-intelligence",
     title: "A multi-agent job search system that got cheaper every week",
     tagline:
