@@ -228,6 +228,88 @@ export const caseStudies: CaseStudy[] = [
   },
 
   {
+    slug: "pergunte-ao-orcamento",
+    title: "A public text-to-SQL agent that has to be safe with strangers and cheap with my money",
+    tagline:
+      "Anyone can ask in Portuguese where Brazil's federal budget went. The model writes the SQL, and code decides whether it runs, how often it retries and what it may cost.",
+    context: "Open source",
+    period: "2026",
+    role: "Design and implementation",
+    featured: true,
+    stack: ["Python", "LangGraph", "DuckDB", "sqlglot", "Anthropic SDK", "FastAPI", "Next.js", "Langfuse"],
+
+    problem:
+      "Brazil publishes every federal payment as open data: 47 columns per row, one 60 MB CSV per month, in Latin-1 with decimal commas. A question like \"how much did the Ministry of Health pay in 2024?\" means summing the right phase of spending over twelve files. A text-to-SQL agent can answer it in seconds. Putting that agent on a public page is a different problem. Every visitor can type anything, every question costs money on my key, and the model's SQL runs on a machine I own.",
+
+    constraints: [
+      "The endpoint is public, so the model's SQL has to be treated as untrusted input. One prompt injection would otherwise reach the database and the files around it.",
+      "The cost has to stay under US$ 1 a day, including when two requests arrive at the same moment near the cap.",
+      "The data has traps a model can't see from column names: monthly movements rather than balances, negative reversals, three spending phases that must never be summed together, and names cut at 45 characters.",
+      "A wrong number shown with confidence is worse than no answer, because the page looks like an official figure.",
+    ],
+
+    decisions: [
+      {
+        decision: "Parse every query with sqlglot before DuckDB sees it, and run what passes on a connection with external access, extension loading and setting changes all disabled.",
+        why: "A fresh-context review of the branch found that \"SUMMARIZE '<path>'\" read files from the server, because the parser keeps the path as a literal that no table check sees. One wall was not enough, so the second one doesn't depend on the parser being right.",
+      },
+      {
+        decision: "Reserve each question's worst-case cost before calling the model, then settle the real cost after, under a database lock that holds across worker processes.",
+        why: "A check that only reads the spend so far lets two concurrent requests both pass at the edge of the cap. A test with 12 processes reproduced that race before the fix.",
+      },
+      {
+        decision: "Cap SQL attempts at three and feed the database's error back to the model. When the result comes back empty, say that empty can be correct.",
+        why: "The first version told the model to \"check its filters\" after an empty result. Asked about February 2026, which isn't loaded, it added \"OR TRUE\" to get rows back. The gate now rejects always-true filters, and the feedback says not to drop filters just to get rows.",
+      },
+      {
+        decision: "The answer step reports whether the result actually answers the question. When it doesn't, the page shows only the sentence and hides the data.",
+        why: "Asked for a commitment number the table doesn't have, the agent answered with the ministry's total and said so in the text, but the page would have displayed R$ 547.6 bn as the answer.",
+      },
+      {
+        decision: "Score the agent by execution accuracy against hand-written reference SQL, with no LLM judge.",
+        why: "Comparing the results by value is objective. Two queries written differently give the same answer, and a judge model would add its own variance to the number.",
+      },
+    ],
+
+    flow: [
+      { stage: "Guard", detail: "Cache, per-visitor quota and daily spend cap, checked before any model call" },
+      { stage: "Classify", detail: "Out-of-scope questions (salaries, contracts, individual IDs) are refused without writing SQL" },
+      { stage: "Generate", detail: "Claude Haiku writes one SELECT, given a hand-written data dictionary and the loaded period" },
+      { stage: "Validate", detail: "sqlglot gate: one SELECT over one table; no file readers, SUMMARIZE or always-true ORs" },
+      { stage: "Execute", detail: "Read-only DuckDB with external access off, a 1,000-row cap and a 10-second timeout; an error loops back, at most 3 times" },
+      { stage: "Answer", detail: "One sentence naming the spending phase and period, and the chart picked by code" },
+    ],
+
+    metrics: [
+      {
+        value: "39/40",
+        label: "Execution accuracy on the golden set, Claude Haiku 5.5",
+        source: "40 questions, 34 with reference SQL run against 2.4 million real rows and 6 that must be refused. The one failure is the agent flagging its own wrong filter, so the page hid the number",
+      },
+      {
+        value: "US$ 0.00034",
+        label: "Cost per question",
+        source: "US$ 0.014 for the 40-question run (evals/report.md). The daily cap is US$ 0.90",
+      },
+      {
+        value: "2",
+        label: "Most SQL attempts any question needed, with or without the cap",
+        source: "Stress set of 6 questions that ask for data the table lacks, run uncapped (ceiling 15) and capped at 3. The cap never fired, and the README says so",
+      },
+      {
+        value: "5",
+        label: "Defects found only by live runs and review, each pinned by a test",
+        source: "SUMMARIZE file read, OR TRUE, a substituted answer, out-of-period wording, and a comparator that rejected a correct year cast to text",
+      },
+    ],
+
+    takeaway:
+      "The text-to-SQL part worked on the first try. The work was everything that lets a stranger use it: a gate in front of the database and a second one behind it, a budget that reserves before it spends, and an agent allowed to say \"this isn't what you asked\". The experiment I designed to show a runaway loop found none. I reported that instead of staging one.",
+
+    links: [{ label: "GitHub", href: "https://github.com/fernandoludvig/pergunte-ao-orcamento" }],
+  },
+
+  {
     slug: "reply-agent-evals",
     title: "An eval gate that blocked its own first deploy",
     tagline:
