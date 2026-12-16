@@ -306,7 +306,10 @@ export const caseStudies: CaseStudy[] = [
     takeaway:
       "The text-to-SQL part worked on the first try. The work was everything that lets a stranger use it: a gate in front of the database and a second one behind it, a budget that reserves before it spends, and an agent allowed to say \"this isn't what you asked\". The experiment I designed to show a runaway loop found none. I reported that instead of staging one.",
 
-    links: [{ label: "GitHub", href: "https://github.com/fernandoludvig/pergunte-ao-orcamento" }],
+    links: [
+      { label: "Live", href: "https://pergunte-ao-orcamento.vercel.app" },
+      { label: "GitHub", href: "https://github.com/fernandoludvig/pergunte-ao-orcamento" },
+    ],
   },
 
   {
