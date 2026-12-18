@@ -216,7 +216,7 @@ function LeadStudy({ study }: { study: (typeof publishedCaseStudies)[number] }) 
         <div className="relative border-t border-border pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
           <p className="label">Case signal</p>
           <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted">
-            API design, model-aware tool interfaces, and a public package that fills a real gap.
+            Untrusted SQL from a public endpoint, a spend cap that reserves before it calls, and evals scored by execution accuracy.
           </p>
           <span className="mt-8 inline-flex items-center gap-3 font-mono text-xs text-foreground transition-all group-hover:gap-5 group-hover:text-accent">
             Read the case study <span aria-hidden>→</span>
