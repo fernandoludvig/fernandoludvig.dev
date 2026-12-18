@@ -125,6 +125,91 @@ export const caseStudies: CaseStudy[] = [
   },
 
   {
+    slug: "doc-pipeline",
+    title: "An invoice pipeline on AWS where the model never writes an unchecked value",
+    tagline:
+      "A PDF lands in S3, Claude on Bedrock reads the fields, deterministic rules check them, and the invoice is either delivered to a webhook or sent to a person.",
+    context: "Open source",
+    period: "2026",
+    role: "Design and implementation",
+    featured: true,
+    stack: ["Python", "AWS Lambda", "Step Functions", "EventBridge", "S3", "DynamoDB", "Amazon Bedrock", "Terraform", "GitHub Actions"],
+
+    problem:
+      "Copying invoice fields into an ERP is the classic first job handed to an LLM, and the failure that matters isn't a misread field. It's a plausible value the document never contained, delivered with no one looking. An extractor that \"helps\" by fixing a wrong total or adding up a missing one produces data that passes every sum and is still not what the vendor billed. The pipeline has to decide, per document, whether a machine may write the result or a person has to see it.",
+
+    constraints: [
+      "Event-driven and serverless: no server to keep running for a demo that sits idle most days.",
+      "The demo is public on a personal AWS account, so a stranger must not be able to run up the Bedrock bill.",
+      "S3 presigned uploads can be replayed and EventBridge delivers at least once, so one document can arrive as several events.",
+      "Brazilian invoices print money as 1.234,56 and foreign ones as 1,234.56; a parser that guesses swaps them silently.",
+    ],
+
+    decisions: [
+      {
+        decision: "The extractor is told to copy what is printed, never to fix it, and returns money as strings through forced tool use. Code, not the model, parses them into Decimal and refuses anything ambiguous.",
+        why: "A wrong total has to reach the rules to be caught. If the model corrects it on the way, the error is gone and so is the evidence.",
+      },
+      {
+        decision: "Every money value must appear in the PDF's own text layer, and the total on a line labelled as a total.",
+        why: "The first run against Bedrock showed the arithmetic rules weren't enough: on 4 invoices with no printed total, Claude computed one anyway. The sums were right, so all 4 would have been delivered. With zero tax a computed total equals the subtotal, which is why \"the number appears somewhere\" wasn't enough either.",
+      },
+      {
+        decision: "Any rule failure, and any extraction error after retries, routes to a human review queue. A reviewer's correction goes through the same rules before it is delivered.",
+        why: "The review page is not a bypass. The only judgment a reviewer can override is the duplicate flag.",
+      },
+      {
+        decision: "One Bedrock call per document, ever: the extractor claims the document with a DynamoDB conditional write before calling the model.",
+        why: "Replays and duplicate events would otherwise each pay for an extraction. A Step Functions retry of the same execution is still let through.",
+      },
+      {
+        decision: "Spend bounded in code: 50 uploads a day on an atomic counter, a 5 MB limit in the S3 POST policy, non-PDFs rejected by their first bytes before any model call.",
+        why: "An AWS Budget only sends an email. The limits that actually cap the bill have to sit in the request path.",
+      },
+    ],
+
+    flow: [
+      { stage: "Upload", detail: "Presigned S3 POST from the page, capped at 50 a day and 5 MB" },
+      { stage: "Trigger", detail: "S3 Object Created → EventBridge → a Step Functions execution" },
+      { stage: "Extract", detail: "Lambda claims the document, then Claude on Bedrock copies the printed fields as strings" },
+      { stage: "Validate", detail: "Required fields, line and total arithmetic, dates, currency, CNPJ check digits, duplicates, and every value grounded in the PDF text" },
+      { stage: "Route", detail: "No issues → stored in DynamoDB and POSTed to the destination webhook; any issue → human review queue" },
+      { stage: "Review", detail: "A person approves or corrects; the correction runs through the same rules before delivery" },
+    ],
+
+    metrics: [
+      {
+        value: "4 → 0",
+        label: "Bad invoices delivered without review, rules only vs. rules + grounding check",
+        source: "40 synthetic invoices (25 clean, 5 wrong totals, 4 without a total, 3 USD/EUR, 3 non-invoices), Claude Haiku 4.5 on Bedrock (evals/results.md)",
+      },
+      {
+        value: "98%",
+        label: "Routing accuracy, up from 88%",
+        source: "The one miss is a needless review: the model wrote 3.528,98 as 3.528.98 and the parser refused to guess",
+      },
+      {
+        value: "US$ 0.0047",
+        label: "Cost per document",
+        source: "Measured on the same 40-document eval run",
+      },
+      {
+        value: "81",
+        label: "Tests that run with no AWS account",
+        source: "pytest with moto, including the state machine definition; pushes to main deploy through GitHub Actions with OIDC, no long-lived keys",
+      },
+    ],
+
+    takeaway:
+      "The extraction worked on the first call. What the eval found was a model being helpful in exactly the wrong place, and the fix wasn't a better prompt: it was a check that the value is printed on the page. Next would be scanned invoices, which need OCR before both the model and the grounding check can read them.",
+
+    links: [
+      { label: "Live demo", href: "https://c4tbx5obzflr66iis4mdjune640sckjc.lambda-url.us-east-2.on.aws/" },
+      { label: "GitHub", href: "https://github.com/fernandoludvig/doc-pipeline" },
+    ],
+  },
+
+  {
     slug: "rdstation-crm-mcp",
     title: "An MCP server built for a model to use, not for an API to mirror",
     tagline:

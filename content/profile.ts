@@ -53,7 +53,7 @@ export const profile = {
     },
     {
       group: "Infra",
-      items: ["Vercel", "Render", "Docker", "GitHub Actions"],
+      items: ["AWS (Lambda, Step Functions, S3, DynamoDB, Bedrock)", "Terraform", "Vercel", "Render", "Docker", "GitHub Actions"],
     },
     {
       group: "Business systems",
